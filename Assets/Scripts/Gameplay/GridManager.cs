@@ -31,6 +31,7 @@ namespace MatchThree.Gameplay
             BuildInitialBoard();
         }
 
+
         private void BuildInitialBoard()
         {
             _tiles = new Tile[rows, columns];

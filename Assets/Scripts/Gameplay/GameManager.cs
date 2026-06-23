@@ -22,7 +22,10 @@ namespace MatchThree.Gameplay
         public UnityEvent<int> OnMovesChanged;
         public UnityEvent<GameState> OnGameStateChanged;
 
+        private const string BestScoreKey = "MatchThree.BestScore";
+
         public int Score { get; private set; }
+        public int BestScore { get; private set; }
         public int MovesLeft { get; private set; }
         public GameState State { get; private set; }
 
@@ -34,6 +37,7 @@ namespace MatchThree.Gameplay
         private void Start()
         {
             Score = 0;
+            BestScore = PlayerPrefs.GetInt(BestScoreKey, 0);
             MovesLeft = startingMoves;
             State = GameState.Playing;
 
@@ -50,9 +54,14 @@ namespace MatchThree.Gameplay
             int bonus = matchedTileCount > 3 ? (matchedTileCount - 3) * 5 : 0;
 
             Score += basePoints + bonus;
-            OnScoreChanged?.Invoke(Score);
 
-            CheckWinCondition();
+            if (Score > BestScore)
+            {
+                BestScore = Score;
+                PlayerPrefs.SetInt(BestScoreKey, BestScore);
+            }
+
+            OnScoreChanged?.Invoke(Score);
         }
 
         public void ConsumeMove()
@@ -63,13 +72,7 @@ namespace MatchThree.Gameplay
             OnMovesChanged?.Invoke(MovesLeft);
 
             if (MovesLeft == 0 && State == GameState.Playing)
-                SetState(GameState.Lost);
-        }
-
-        private void CheckWinCondition()
-        {
-            if (Score >= scoreTarget && State == GameState.Playing)
-                SetState(GameState.Won);
+                SetState(Score >= scoreTarget ? GameState.Won : GameState.Lost);
         }
 
         private void SetState(GameState newState)

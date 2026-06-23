@@ -7,13 +7,14 @@ Basit bir match-3 bulmaca oyunu. Mobil puzzle oyunlarına (Royal Match, Candy Cr
 - 8x8'lik bir grid üzerinde komşu taşları yer değiştirerek 3 veya daha fazla aynı renkte taş yan yana getirmeye çalışıyorsun.
 - Eşleşme oluşturmayan bir swap otomatik olarak geri alınıyor.
 - Bir eşleşme oluştuğunda taşlar patlıyor, üstteki taşlar düşüyor, boşluklar yeni taşlarla dolduruluyor. Bu yeni dizilim başka bir eşleşme doğurursa zincirleme (cascade) olarak devam ediyor.
-- Belirlenen hamle sayısı bitmeden hedef puana ulaşırsan kazanıyorsun, ulaşamazsan kaybediyorsun.
+- Hamle sayısı bitince skor hedefe (500 puan) ulaşmışsan kazanıyorsun, ulaşamamışsan kaybediyorsun — yani hedefe erken ulaşman oyunu bitirmiyor, kalan hamleleri puanını artırmak için kullanabiliyorsun.
+- En yüksek skor `PlayerPrefs` ile cihazda kalıcı olarak saklanıyor ve oyun boyunca ekranın üstünde gösteriliyor.
 
 ## Neden bu mimariyi seçtim
 
 - `MatchFinder` sınıfını tamamen Unity'den bağımsız (sadece `TileType?[,]` üzerinde çalışan statik bir sınıf) tuttum, böylece eşleşme kuralını Unity açmadan da unit test edebiliyorum.
 - `GridManager` sahnedeki taşların görsel/animasyon tarafını, `GameManager` ise skor/hamle/oyun durumu gibi oyun kurallarını yönetiyor. İkisi birbirine doğrudan referans vermiyor, `GameManager.Instance` üzerinden tek yönlü konuşuyorlar.
-- UI tarafı (`UIManager`) tamamen `UnityEvent` callback'leriyle besleniyor, GameManager'ın UI'dan haberi yok. Bu sayede UI'ı değiştirmek mantığı bozmuyor.
+- UI tarafı (`UIManager`) `UnityEvent` callback'leriyle beslenip ekrana `OnGUI` ile çiziliyor. Canvas/uGUI Text yerine bunu seçtim çünkü editor-otomasyonuyla kurulan bir Canvas'ta font/scale ile ilgili Unity 6'ya özgü ciddi sorunlar yaşadım; `OnGUI` hiçbir font asset'ine bağımlı olmadığı için garanti render ediyor.
 
 ## Proje yapısı
 
@@ -26,20 +27,26 @@ Assets/
     Gameplay/
       MatchFinder.cs     -> saf eşleşme algoritması (Unity bağımsız)
       GridManager.cs     -> board oluşturma, swap, collapse/refill, cascade
-      TileInputHandler.cs-> taşa tıklama/dokunma input'u
-      GameManager.cs     -> skor, hamle sayacı, kazanma/kaybetme durumu
+      TileInputHandler.cs-> taşa tıklama/dokunma input'u (Update + Physics2D raycast)
+      GameManager.cs     -> skor, en iyi skor, hamle sayacı, kazanma/kaybetme durumu
     UI/
-      UIManager.cs       -> skor/hamle text'leri ve game-over paneli
+      UIManager.cs       -> skor/hamle/en iyi skor ve game-over ekranı (OnGUI)
+    Editor/
+      Match3SceneSetup.cs -> sahneyi, taş prefabını ve sprite'ları tek tıkla kuran editor aracı
 ```
 
 ## Kurulum (Unity Editor)
 
-1. Unity Hub üzerinden bu klasörü proje olarak aç (2022 LTS ile test ettim, daha yeni sürümlerde de çalışması gerekiyor).
-2. Sahnede bir `GridManager` GameObject'i oluştur, `Tile` prefab'ını ve renklerine karşılık gelen sprite'ları Inspector'dan ata.
-3. `Tile` prefab'ına `BoxCollider2D` ve `TileInputHandler` ekle (tıklama algılaması için).
-4. Boş bir GameObject'e `GameManager` ekle.
-5. Canvas içine skor/hamle `Text` öğeleri ve bir game-over paneli koy, bunları `UIManager`'a bağla.
-6. `GameManager`'ın `OnScoreChanged`, `OnMovesChanged`, `OnGameStateChanged` event'lerini Inspector'dan `UIManager`'daki ilgili metodlara bağla.
+1. Unity Hub üzerinden bu klasörü proje olarak aç (Unity 6 LTS ile test edildi).
+2. Projede `UnityEngine.UI` paketi (`com.unity.ugui`) kurulu olmalı; değilse Package Manager'dan ekle.
+3. Unity Editor'de üst menüden **Match3 > Setup Scene**'e tıkla. Bu, tek tıkla:
+   - taş renklerine karşılık gelen sprite'ları (`Assets/Resources/Sprites`) üretir,
+   - `Tile` prefab'ını (`Assets/Prefabs/Tile.prefab`) oluşturur,
+   - `GridManager`, `GameManager`, `UIManager` GameObject'lerini sahneye ekler,
+   - sahneyi `Assets/Scenes/Match3.unity` olarak kaydeder ve Build Settings'e ekler.
+4. **Play**'e bas, taşlara tıklayarak oyna.
+
+Bu otomasyonu manuel olarak elle kurmak istersen, `Match3SceneSetup.cs` script'i adım adım hangi component'lerin hangi ayarlarla eklendiğini referans olarak gösteriyor.
 
 ## Eklemeyi planladığım şeyler
 
